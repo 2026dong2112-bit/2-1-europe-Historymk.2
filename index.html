@@ -1,0 +1,371 @@
+import React, { useState, useEffect } from 'react';
+import { CheckCircle2, XCircle, AlertCircle, Image as ImageIcon, HelpCircle, RefreshCcw, ChevronRight, Play, BookOpen, X } from 'lucide-react';
+
+const API_KEY = ""; // Environment provides this
+
+const QUESTIONS_DATA = [
+  { id: 1, q: "고대 그리스에서 자연의 근본 원리를 탐구하며 발달한 학문으로, 소크라테스 이전의 철학을 무엇이라 하나요?", a: "자연 철학", options: ["자연 철학", "윤리학", "수사학", "스콜라 철학"], info: "탈레스 등 초기 그리스 철학자들은 만물의 근원(물, 불 등)을 찾으려 노력했습니다.", imgPrompt: "Ancient Greek philosophers discussing nature" },
+  { id: 2, q: "아테네가 페르시아 전쟁 승리 이후 해상권 장악을 위해 결성한 동맹의 이름은?", a: "델로스 동맹", options: ["펠로폰네소스 동맹", "델로스 동맹", "한자 동맹", "라틴 동맹"], info: "아테네는 델로스 동맹의 기금을 사용하여 전성기를 누렸습니다.", imgPrompt: "Ancient Greek naval ships Delian League" },
+  { id: 3, q: "그리스 문화의 특징 중 하나로, 운명에 순응하기보다 인간의 이성과 합리적 사고를 중시한 특징은?", a: "합리주의", options: ["신비주의", "합리주의", "허무주의", "금욕주의"], info: "그리스인들은 세계를 이성적으로 이해하려 했으며 이는 서양 철학의 기초가 되었습니다.", imgPrompt: "Socrates teaching in Athens" },
+  { id: 4, q: "로마 공화정 말기, 계속된 전쟁으로 영토는 넓어졌으나 정작 스스로 무장하던 이 계층이 몰락하여 사회가 혼란해졌습니다. 이 계층은?", a: "자영 농민", options: ["노예", "자영 농민", "귀족", "기사"], info: "오랜 종군과 라티푼디움(대농장)의 확산으로 자영 농민층이 붕괴되었습니다.", imgPrompt: "Roman farmer soldier looking at ruined farm" },
+  { id: 5, q: "로마 공화정 말기, 유력자들이 노예를 이용해 경영하던 거대 농장의 명칭은?", a: "라티푼디움", options: ["장원", "콜로누스", "라티푼디움", "폴리스"], info: "정복 전쟁에서 얻은 노예와 토지로 만들어진 대농장입니다.", imgPrompt: "Ancient Roman plantation with slaves working" },
+  { id: 6, q: "로마의 법률 중, 로마 시민에게만 적용되던 초기 단계의 법은?", a: "시민법", options: ["시민법", "만민법", "자연법", "12표법"], info: "시민법은 이후 제국으로 성장하며 모든 민족에게 적용되는 만민법으로 발전합니다.", imgPrompt: "Roman citizens in the forum law court" },
+  { id: 7, q: "로마 제국의 평화가 지속된 약 200년 동안의 전성기를 일컫는 용어는?", a: "팍스 로마나", options: ["팍스 로마나", "헬레니즘", "르네상스", "카롤링거"], info: "아우구스투스부터 5현제 시대까지 로마의 황금기를 의미합니다.", imgPrompt: "Prosperous Roman city street golden age" },
+  { id: 8, q: "로마에서 모든 신을 모시기 위해 세운 건축물로, 거대한 돔 구조가 특징인 것은?", a: "판테온", options: ["콜로세움", "판테온", "개선문", "파르테논"], info: "판테온은 로마의 뛰어난 건축 기술과 종교적 포용성을 보여줍니다.", imgPrompt: "Pantheon temple Rome architecture" },
+  { id: 9, q: "서로마 제국 멸망(476년)의 직접적인 원인이 된 세력은?", a: "게르만 용병대장 오도아케르", options: ["훈족", "게르만 용병대장 오도아케르", "이슬람 군대", "노르만족"], info: "게르만 출신 용병대장에 의해 서로마 제국의 마지막 황제가 폐위되었습니다.", imgPrompt: "Fall of Rome Germanic invasion" },
+  { id: 10, q: "프랑크 왕국의 클로비스가 로마 가톨릭으로 개종하며 얻은 가장 큰 이득은?", a: "로마 원주민과의 융합", options: ["경제적 원조", "이슬람 격퇴", "왕권의 세습", "로마 원주민과의 융합"], info: "가톨릭 개종을 통해 다수였던 로마인들의 지지를 얻어 왕국이 안정되었습니다.", imgPrompt: "Frankish King Clovis baptism in church" },
+  { id: 11, q: "프랑크 왕국의 카롤루스 대왕이 교황으로부터 서로마 황제의 관을 받은 해는?", a: "800년", options: ["313년", "476년", "800년", "1066년"], info: "이 사건으로 서유럽의 정치와 종교가 결합된 서유럽 문화권이 완성되었습니다.", imgPrompt: "Pope crowning Charlemagne emperor" },
+  { id: 12, q: "서유럽 봉건 사회에서 주군이 봉신에게 땅을 주는 대가로 요구한 핵심적인 의무는?", a: "군사적 봉사", options: ["세금 납부", "군사적 봉사", "노동력 제공", "종교적 전도"], info: "봉신은 주군을 위해 일정 기간 군사적 의무를 다해야 했습니다.", imgPrompt: "Medieval knight swearing oath to lord" },
+  { id: 13, q: "중세 장원의 농노가 영주에게 바쳤던 노동력 형태의 대가를 무엇이라 하나요?", a: "부역", options: ["공납", "부역", "십일조", "수수료"], info: "농노는 일주일 중 며칠은 영주의 직영지에서 일해야 했습니다.", imgPrompt: "Serfs working in manor fields" },
+  { id: 14, q: "중세 농노가 교회에 자신의 수입 중 10분의 1을 바쳤던 세금은?", a: "십일조", options: ["십일조", "인두세", "상속세", "부역"], info: "교회는 중세 사람들의 경제 활동과 영혼을 지배하는 중심지였습니다.", imgPrompt: "Medieval church collection tithe" },
+  { id: 15, q: "비잔티움 제국의 유스티니아누스 황제가 로마의 법률을 체계적으로 정리하여 편찬한 것은?", a: "유스티니아누스 법전", options: ["12표법", "함무라비 법전", "유스티니아누스 법전", "나폴레옹 법전"], info: "이 법전은 이후 유럽 근대 법전의 모태가 되었습니다.", imgPrompt: "Emperor Justinian with law book" },
+  { id: 16, q: "비잔티움 제국의 문화적 특징으로, 그리스 문화를 보존하여 훗날 이 사건에 큰 영향을 주었습니다.", a: "르네상스", options: ["종교 개혁", "르네상스", "산업 혁명", "프랑스 혁명"], info: "비잔티움에 보존된 그리스 고전들은 이탈리아 르네상스의 밑거름이 되었습니다.", imgPrompt: "Byzantine scholars studying Greek scrolls" },
+  { id: 17, q: "서유럽 중세 도시들이 국왕이나 영주로부터 자치권을 얻기 위해 받아낸 문서는?", a: "특허장", options: ["마그나 카르타", "특허장", "권리 장전", "95개조 반박문"], info: "특허장을 통해 도시민들은 스스로 도시를 운영할 권리를 가졌습니다.", imgPrompt: "Medieval town charter document with seal" },
+  { id: 18, q: "중세 말기, 인구의 3분의 1을 앗아갔으며 장원제의 붕괴를 가속화시킨 전염병은?", a: "흑사병", options: ["천연두", "콜레라", "흑사병", "독감"], info: "노동력 감소로 농노의 처우가 개선되고 지대의 화폐화가 진행되었습니다.", imgPrompt: "Black Death plague in medieval Europe" },
+  { id: 19, q: "흑사병 이후 노동력이 귀해지자, 영주가 농노를 붙잡아두기 위해 압박을 가하자 발생한 농민 봉기는?", a: "와트 타이러의 난", options: ["와트 타이러의 난", "스파르타쿠스 봉기", "홍건적의 난", "황건적의 난"], info: "영국의 와트 타이러의 난과 프랑스의 자크리의 난이 대표적입니다.", imgPrompt: "Peasant revolt medieval England Wat Tyler" },
+  { id: 20, q: "중세 말기, 교황의 권위가 바닥으로 떨어졌음을 보여주는 사건으로, 세 명의 교황이 동시에 존재했던 혼란기는?", a: "교회의 대분열", options: ["아비뇽 유수", "교회의 대분열", "종교 개혁", "카노사의 굴욕"], info: "아비뇽 유수 이후 로마와 아비뇽 등에서 서로 정통성을 주장하며 교회가 분열되었습니다.", imgPrompt: "Three popes arguing medieval cartoon" },
+  { id: 21, q: "프랑스의 잔 다르크가 활약하여 영국군을 몰아내고 프랑스의 승리를 이끈 전쟁은?", a: "백년 전쟁", options: ["십자군 전쟁", "백년 전쟁", "장미 전쟁", "30년 전쟁"], info: "이 전쟁 이후 프랑스는 중앙 집권적인 국민 국가로 성장했습니다.", imgPrompt: "Joan of Arc leading army" },
+  { id: 22, q: "영국에서 귀족들이 국왕의 자의적인 권력 행사를 제한하기 위해 서명하게 한 문서(1215년)는?", a: "대헌장(마그나 카르타)", options: ["권리 장전", "대헌장(마그나 카르타)", "인권 선언", "독립 선언"], info: "근대 의회 민주주의의 시초가 된 중요한 문서입니다.", imgPrompt: "King John signing Magna Carta" },
+  { id: 23, q: "중세 말기, 중앙 집권 국가를 수립한 국왕들이 세력을 키우기 위해 손을 잡은 계층은?", a: "시민(상공인)", options: ["봉건 영주", "농노", "기사", "시민(상공인)"], info: "상공인들은 자금을 제공하고 국왕은 이들의 경제 활동을 보호했습니다.", imgPrompt: "Medieval king meeting with wealthy merchants" },
+  { id: 24, q: "고딕 양식 성당의 벽면을 장식하여 문맹인 신자들에게 성경 내용을 전달했던 예술은?", a: "스테인드글라스", options: ["모자이크", "스테인드글라스", "벽화", "프레스코"], info: "빛을 이용해 신비로운 분위기를 연출하는 고딕 양식의 특징입니다.", imgPrompt: "Gothic cathedral stained glass light" },
+  { id: 25, q: "로마 공화정 중기, 리키니우스법이 제정되어 이 직책 중 한 명은 반드시 평민에서 선출하게 되었습니다. 이 직책은?", a: "집정관", options: ["호민관", "집정관", "원로원 의원", "황제"], info: "행정의 수반인 집정관 한 자리를 평민이 차지하게 된 획기적인 법입니다.", imgPrompt: "Roman election for Consul" },
+  { id: 26, q: "로마가 멸망한 후, 서유럽에서 고전 문화, 크리스트교, 게르만 요소가 융합되어 형성된 것은?", a: "서유럽 문화권", options: ["동유럽 문화권", "이슬람 문화권", "서유럽 문화권", "비잔티움 문화권"], info: "오늘날 서구 문명의 직접적인 기틀이 이때 마련되었습니다.", imgPrompt: "Medieval monks reading classical texts" },
+  { id: 27, q: "십자군 전쟁 도중 4차 원정군이 성지 탈환 대신 비잔티움 제국의 이 도시를 점령하여 약탈한 사건이 있었습니다. 이 도시는?", a: "콘스탄티노폴리스", options: ["안티오크", "예루살렘", "베네치아", "콘스탄티노폴리스"], info: "십자군이 같은 기독교 국가를 공격하며 전쟁의 본질이 변질되었음을 보여줍니다.", imgPrompt: "Crusaders attacking Constantinople" },
+  { id: 28, q: "중세 대학 중 의학으로 가장 명성을 떨쳤던 이탈리아의 대학은?", a: "살레르노 대학", options: ["파리 대학", "볼로냐 대학", "옥스퍼드 대학", "살레르노 대학"], info: "이슬람의 선진 의학 지식을 받아들여 발전한 의학 전문 대학이었습니다.", imgPrompt: "Medieval medical students studying anatomy" },
+  { id: 29, q: "13세기 영국에서 대헌장을 무시하는 왕에 맞서 귀족과 평민 대표가 모여 형성된 기구의 시초는?", a: "의회", options: ["의회", "법원", "내각", "원로원"], info: "에드워드 1세 때 모범 의회가 소집되며 영국 의회 정치가 시작되었습니다.", imgPrompt: "Early British Parliament gathering" },
+  { id: 30, q: "중세 유럽에서 '도시의 공기는 자유를 준다'라는 말의 의미는?", a: "농노가 도시에서 1년 1일 거주하면 자유인이 됨", options: ["도시의 공기가 깨끗함", "농노가 도시에서 1년 1일 거주하면 자유인이 됨", "도시민은 세금을 내지 않음", "영주는 도시에 들어올 수 없음"], info: "도시의 자치권 확대로 인해 농노들이 장원을 탈출하는 계기가 되었습니다.", imgPrompt: "Serf running towards a medieval city gate" }
+];
+
+const App = () => {
+  const [gameState, setGameState] = useState('home'); // 'home', 'play', 'finished'
+  const [showGuide, setShowGuide] = useState(false);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [isCorrect, setIsCorrect] = useState(null);
+  const [wrongQueue, setWrongQueue] = useState([]);
+  const [quizList, setQuizList] = useState([...QUESTIONS_DATA]);
+  const [score, setScore] = useState(0);
+  const [imgUrl, setImgUrl] = useState(null);
+  const [loadingImg, setLoadingImg] = useState(false);
+  const [mode, setMode] = useState('main'); // 'main' or 'retry'
+
+  const currentQuestion = quizList[currentIdx];
+
+  useEffect(() => {
+    if (gameState === 'play') {
+      generateImage();
+    }
+  }, [currentIdx, quizList, gameState]);
+
+  const generateImage = async () => {
+    if (!currentQuestion) return;
+    setLoadingImg(true);
+    setImgUrl(null);
+    try {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          instances: { prompt: `Historical education scene: ${currentQuestion.imgPrompt}. Detailed oil painting style, museum quality.` },
+          parameters: { sampleCount: 1 }
+        })
+      });
+      const data = await response.json();
+      if (data.predictions?.[0]?.bytesBase64Encoded) {
+        setImgUrl(`data:image/png;base64,${data.predictions[0].bytesBase64Encoded}`);
+      }
+    } catch (error) {
+      console.error("Image gen error");
+    } finally {
+      setLoadingImg(false);
+    }
+  };
+
+  const handleStartGame = () => {
+    setQuizList([...QUESTIONS_DATA]);
+    setCurrentIdx(0);
+    setWrongQueue([]);
+    setScore(0);
+    setMode('main');
+    setGameState('play');
+  };
+
+  const handleAnswer = (option) => {
+    if (isCorrect !== null) return;
+
+    if (option === currentQuestion.a) {
+      setIsCorrect(true);
+      if (mode === 'main') setScore(s => s + 1);
+    } else {
+      setIsCorrect(false);
+      if (!wrongQueue.find(q => q.id === currentQuestion.id)) {
+        setWrongQueue(prev => [...prev, currentQuestion]);
+      }
+    }
+  };
+
+  const handleNext = () => {
+    setIsCorrect(null);
+    if (currentIdx < quizList.length - 1) {
+      setCurrentIdx(currentIdx + 1);
+    } else {
+      if (wrongQueue.length > 0) {
+        setQuizList([...wrongQueue]);
+        setWrongQueue([]);
+        setCurrentIdx(0);
+        setMode('retry');
+      } else {
+        setGameState('finished');
+      }
+    }
+  };
+
+  // 홈 화면 렌더링
+  if (gameState === 'home') {
+    return (
+      <div className="min-h-screen bg-neutral-900 flex items-center justify-center p-6 text-white font-sans selection:bg-indigo-500/30">
+        <div className="bg-neutral-800 border border-neutral-700 p-8 md:p-12 rounded-[2.5rem] shadow-2xl max-w-lg w-full text-center relative overflow-hidden">
+          {/* 장식용 배경 이펙트 */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-72 bg-indigo-500/10 rounded-full blur-[80px] pointer-events-none" />
+          
+          <div className="relative z-10">
+            <span className="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-4 py-1.5 rounded-full text-xs font-black tracking-widest uppercase mb-4 inline-block">
+              2026학년도 중2 역사 세계사
+            </span>
+            <h1 className="text-4xl md:text-5xl font-black tracking-tight text-white mb-3 mt-2 leading-tight">
+              유럽 세계사<br/>
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-indigo-200">오답 정복 퀴즈</span>
+            </h1>
+            <p className="text-neutral-400 text-sm md:text-base leading-relaxed mb-10 max-w-sm mx-auto">
+              비상교육 교과서 기반의 핵심 개념 30문항을 풀며 취약점을 완벽하게 보완해보세요!
+            </p>
+
+            <div className="space-y-4">
+              <button
+                onClick={handleStartGame}
+                className="w-full bg-gradient-to-r from-indigo-600 to-indigo-500 text-white py-4.5 rounded-2xl font-black text-lg shadow-lg hover:shadow-indigo-500/20 hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+              >
+                <Play size={20} fill="currentColor" /> 퀴즈 시작하기
+              </button>
+
+              <button
+                onClick={() => setShowGuide(true)}
+                className="w-full bg-neutral-900 border border-neutral-700/80 text-neutral-300 py-4.5 rounded-2xl font-bold hover:bg-neutral-850 hover:text-white active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+              >
+                <BookOpen size={20} /> 학습 가이드 보기
+              </button>
+            </div>
+
+            <div className="mt-10 pt-6 border-t border-neutral-700/50 flex justify-around text-xs text-neutral-500 font-bold tracking-wider">
+              <div>📚 총 30문항</div>
+              <div>⚡ 오답 재도전</div>
+              <div>🖼️ AI 이미지 포함</div>
+            </div>
+          </div>
+
+          {/* 가이드 모달 */}
+          {showGuide && (
+            <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-250">
+              <div className="bg-neutral-850 border border-neutral-700/80 p-8 rounded-[2rem] max-w-md w-full relative text-left animate-in zoom-in-95 duration-200">
+                <button 
+                  onClick={() => setShowGuide(false)}
+                  className="absolute top-5 right-5 text-neutral-400 hover:text-white transition"
+                >
+                  <X size={24} />
+                </button>
+                
+                <h3 className="text-2xl font-black text-white mb-6 flex items-center gap-2">
+                  <BookOpen className="text-indigo-400" /> 플레이 가이드
+                </h3>
+                
+                <div className="space-y-5 text-neutral-300 text-sm leading-relaxed mb-8">
+                  <div className="flex gap-3">
+                    <span className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 font-bold flex items-center justify-center shrink-0">1</span>
+                    <p>중2-1 역사 교과서 <strong>유럽 세계사 범위</strong> 내의 엄선된 30문제가 출제됩니다.</p>
+                  </div>
+                  <div className="flex gap-3">
+                    <span className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 font-bold flex items-center justify-center shrink-0">2</span>
+                    <p>문제를 틀렸을 때는 즉시 친절한 <strong>역사적 배경 설명과 정답 피드백</strong>을 보여줍니다.</p>
+                  </div>
+                  <div className="flex gap-3">
+                    <span className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 font-bold flex items-center justify-center shrink-0">3</span>
+                    <p className="text-rose-400">틀린 문제는 즉시 패스되지 않고, 30문항을 모두 마친 뒤 <strong>오답 리스트에 모여 다시 출제</strong>됩니다.</p>
+                  </div>
+                  <div className="flex gap-3">
+                    <span className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 font-bold flex items-center justify-center shrink-0">4</span>
+                    <p>모든 오답을 다시 맞춰 완벽하게 학습을 완료할 때까지 반복 학습이 진행됩니다.</p>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setShowGuide(false)}
+                  className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold hover:bg-indigo-500 transition active:scale-95 text-center"
+                >
+                  확인했습니다
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // 학습 완료 화면 렌더링
+  if (gameState === 'finished') {
+    return (
+      <div className="min-h-screen bg-neutral-900 flex items-center justify-center p-6 text-white">
+        <div className="bg-neutral-800 p-10 rounded-3xl shadow-2xl max-w-md w-full text-center border border-neutral-700">
+          <div className="w-24 h-24 bg-indigo-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-indigo-500/20">
+            <CheckCircle2 size={56} />
+          </div>
+          <h1 className="text-3xl font-black mb-2">학습 마스터!</h1>
+          <p className="text-neutral-400 mb-8">2026 중2 역사 유럽사 범위를 완벽히 정복했습니다.</p>
+          <div className="grid grid-cols-2 gap-4 mb-8">
+            <div className="bg-neutral-900 p-4 rounded-2xl border border-neutral-700">
+              <p className="text-xs text-neutral-500 font-bold mb-1">최초 성적</p>
+              <p className="text-2xl font-black text-indigo-400">{Math.round((score/QUESTIONS_DATA.length)*100)}점</p>
+            </div>
+            <div className="bg-neutral-900 p-4 rounded-2xl border border-neutral-700">
+              <p className="text-xs text-neutral-500 font-bold mb-1">최종 문제</p>
+              <p className="text-2xl font-black text-green-400">{QUESTIONS_DATA.length}문항</p>
+            </div>
+          </div>
+          <div className="space-y-3">
+            <button 
+              onClick={handleStartGame}
+              className="w-full bg-indigo-600 py-4 rounded-xl font-bold hover:bg-indigo-500 transition-all active:scale-95 flex items-center justify-center gap-2"
+            >
+              <RefreshCcw size={20} /> 다시 풀기
+            </button>
+            <button 
+              onClick={() => setGameState('home')}
+              className="w-full bg-neutral-900 border border-neutral-700 py-4 rounded-xl font-bold text-neutral-300 hover:text-white transition-all active:scale-95"
+            >
+              홈 화면으로 가기
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 플레이 중 화면 렌더링
+  return (
+    <div className="min-h-screen bg-neutral-900 py-10 px-4 flex flex-col items-center text-neutral-200">
+      {/* Progress */}
+      <div className="max-w-2xl w-full mb-8">
+        <div className="flex justify-between items-end mb-4 px-2">
+          <div>
+            <h2 className={`text-xs font-black uppercase tracking-widest ${mode === 'main' ? 'text-indigo-400' : 'text-rose-400'}`}>
+              {mode === 'main' ? 'European History Quiz' : 'Retry Wrong Answers'}
+            </h2>
+            <p className="text-2xl font-black text-white">Q{currentIdx + 1}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-sm font-bold text-neutral-500">{currentIdx + 1} / {quizList.length}</p>
+          </div>
+        </div>
+        <div className="h-2.5 bg-neutral-800 rounded-full overflow-hidden border border-neutral-700">
+          <div 
+            className={`h-full transition-all duration-700 ease-in-out ${mode === 'main' ? 'bg-indigo-500' : 'bg-rose-500'}`}
+            style={{ width: `${((currentIdx + 1) / quizList.length) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Main Card */}
+      <div className="max-w-2xl w-full bg-neutral-800 rounded-[2.5rem] shadow-2xl border border-neutral-700 overflow-hidden">
+        {/* Image Display */}
+        <div className="h-64 bg-neutral-900 relative">
+          {loadingImg ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <div className="w-10 h-10 border-4 border-neutral-700 border-t-indigo-500 rounded-full animate-spin"></div>
+              <p className="mt-4 text-[10px] font-bold text-neutral-500 tracking-widest uppercase">Restoring History...</p>
+            </div>
+          ) : imgUrl ? (
+            <img src={imgUrl} alt="Historical Event" className="w-full h-full object-cover opacity-80" />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center text-neutral-700">
+              <ImageIcon size={48} />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-neutral-800 via-transparent to-transparent" />
+        </div>
+
+        <div className="p-8">
+          <h3 className="text-xl font-bold text-white mb-8 leading-tight">
+            {currentQuestion.q}
+          </h3>
+
+          <div className="space-y-3">
+            {currentQuestion.options.map((option, i) => {
+              let stateClass = "border-neutral-700 bg-neutral-900/50 hover:bg-neutral-700 hover:border-neutral-500 text-neutral-300";
+              if (isCorrect !== null) {
+                if (option === currentQuestion.a) {
+                  stateClass = "border-green-500 bg-green-500/10 text-green-400";
+                } else if (isCorrect === false) {
+                  stateClass = "border-rose-500/30 bg-rose-500/5 text-rose-300/40 opacity-50";
+                } else {
+                  stateClass = "opacity-30";
+                }
+              }
+
+              return (
+                <button
+                  key={i}
+                  disabled={isCorrect !== null}
+                  onClick={() => handleAnswer(option)}
+                  className={`w-full text-left p-5 rounded-2xl border-2 font-semibold transition-all duration-200 flex justify-between items-center group ${stateClass}`}
+                >
+                  <span>{option}</span>
+                  <div className={`w-6 h-6 rounded-full border flex items-center justify-center transition-colors ${isCorrect !== null && option === currentQuestion.a ? 'bg-green-500 border-green-500 text-neutral-900' : 'border-neutral-600'}`}>
+                    {isCorrect !== null && option === currentQuestion.a && <CheckCircle2 size={16} strokeWidth={3} />}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Correct/Incorrect Feedback Card */}
+          {isCorrect !== null && (
+            <div className="mt-8 animate-in fade-in slide-in-from-bottom-5 duration-500">
+              <div className={`p-6 rounded-3xl border ${isCorrect ? 'bg-green-500/5 border-green-500/20' : 'bg-rose-500/5 border-rose-500/20'}`}>
+                <div className="flex items-center gap-3 mb-3">
+                  {isCorrect ? <CheckCircle2 className="text-green-500" /> : <XCircle className="text-rose-500" />}
+                  <span className={`text-sm font-black uppercase tracking-widest ${isCorrect ? 'text-green-500' : 'text-rose-500'}`}>
+                    {isCorrect ? 'Correct!' : 'Incorrect'}
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-white font-bold">정답: {currentQuestion.a}</p>
+                  <p className="text-neutral-400 text-sm leading-relaxed">{currentQuestion.info}</p>
+                </div>
+              </div>
+
+              <button 
+                onClick={handleNext}
+                className="w-full mt-6 bg-white text-neutral-900 py-4 rounded-2xl font-black hover:bg-neutral-200 transition-all flex items-center justify-center gap-2 shadow-xl"
+              >
+                {mode === 'main' ? '다음 단계로' : '다음 오답 풀기'}
+                <ChevronRight size={20} strokeWidth={3} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-8 flex items-center gap-6">
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-indigo-500"></div>
+          <span className="text-xs font-bold text-slate-500">최초 정답: {score}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-rose-500"></div>
+          <span className="text-xs font-bold text-slate-500">보완 필요 오답: {wrongQueue.length}</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
